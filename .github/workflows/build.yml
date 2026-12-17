@@ -65,7 +65,8 @@ jobs:
         working-directory: ${{ env.SDK_DIR }}
         run: |
           ./scripts/feeds update -a
-          ./scripts/feeds install -a
+          # 只链入面板所需的 luci 基础包；全量 install -a 会带入上游 nginx-mod 递归依赖
+          ./scripts/feeds install luci-base luci-lua-runtime
 
       - name: Stage package sources
         working-directory: ${{ env.SDK_DIR }}
@@ -75,7 +76,10 @@ jobs:
 
       - name: Compile core + panel + i18n
         working-directory: ${{ env.SDK_DIR }}
+        env:
+          TERM: dumb
         run: |
+          make defconfig
           make package/navidrome/compile V=s -j"$(nproc)"
           make package/luci-app-navidrome/compile V=s -j"$(nproc)"
 
