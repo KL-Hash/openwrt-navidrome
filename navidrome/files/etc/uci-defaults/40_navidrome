@@ -1,0 +1,8 @@
+#!/bin/sh
+# LuCI defaults: initialize UCI section and seed only missing values.
+uci -q get navidrome.main.enabled >/dev/null || {
+	uci set navidrome.main=navidrome
+	uci set navidrome.main.enabled='1'
+	uci commit navidrome
+}
+exit 0

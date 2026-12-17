@@ -1,0 +1,131 @@
+name: build-and-release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (leave empty to skip publishing)'
+        required: false
+        default: ''
+      arches:
+        description: 'Build arches (comma separated)'
+        required: false
+        default: 'x86_64,aarch64_generic'
+
+permissions:
+  contents: write
+
+env:
+  OPENWRT_VERSION: '25.12.6'
+  NAVIDROME_VERSION: '0.65.0'
+
+jobs:
+  build:
+    name: build (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            target: x86/64
+            sdk_tarball: openwrt-sdk-25.12.6-x86-64_gcc-14.3.0_musl.Linux-x86_64.tar.zst
+          - arch: aarch64_generic
+            target: armsr/armv8
+            sdk_tarball: openwrt-sdk-25.12.6-armsr-armv8_gcc-14.3.0_musl.Linux-x86_64.tar.zst
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare vendor binary (${{ matrix.arch }})
+        env:
+          NAVIDROME_VERSION: ${{ env.NAVIDROME_VERSION }}
+        run: bash scripts/prepare-vendor.sh ${{ matrix.arch }}
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential gcc g++ make gawk flex bison unzip zstd file \
+            libncurses-dev zlib1g-dev libssl-dev xsltproc python3 perl
+
+      - name: Download OpenWrt SDK
+        run: |
+          mkdir -p sdk
+          cd sdk
+          curl -fsSLO "https://downloads.openwrt.org/releases/${OPENWRT_VERSION}/targets/${{ matrix.target }}/${{ matrix.sdk_tarball }}"
+          tar --use-compress-program=zstd -xf "${{ matrix.sdk_tarball }}"
+          SDK_DIR="$(find . -maxdepth 1 -type d -name 'openwrt-sdk-*' | head -1)"
+          echo "SDK_DIR=$SDK_DIR" >> "$GITHUB_ENV"
+
+      - name: Prepare feeds
+        working-directory: ${{ env.SDK_DIR }}
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Stage package sources
+        working-directory: ${{ env.SDK_DIR }}
+        run: |
+          cp -r "${{ github.workspace }}/navidrome" package/
+          cp -r "${{ github.workspace }}/luci-app-navidrome" package/
+
+      - name: Compile core + panel + i18n
+        working-directory: ${{ env.SDK_DIR }}
+        run: |
+          make package/navidrome/compile V=s -j"$(nproc)"
+          make package/luci-app-navidrome/compile V=s -j"$(nproc)"
+
+      - name: Collect apks
+        working-directory: ${{ env.SDK_DIR }}
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist/${{ matrix.arch }}"
+          find bin/packages -type f -name '*.apk' | grep -i navidrome \
+            | while read -r f; do cp "$f" "$GITHUB_WORKSPACE/dist/${{ matrix.arch }}/"; done
+          ls -lh "$GITHUB_WORKSPACE/dist/${{ matrix.arch }}"
+
+      - name: Upload apks (${{ matrix.arch }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ matrix.arch }}
+          path: dist/${{ matrix.arch }}/
+          retention-days: 7
+
+  release:
+    name: publish release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
+    steps:
+      - name: Resolve release tag
+        id: tag
+        run: |
+          if [ "${{ github.ref }}" != "refs/heads/main" ] && echo "${{ github.ref }}" | grep -q '^refs/tags/'; then
+            echo "tag=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${{ inputs.release_tag }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download all apk artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Flatten artifacts
+        run: |
+          mkdir -p artifacts
+          find dist -type f -name '*.apk' -exec cp {} artifacts/ \;
+          ls -lh artifacts/
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.tag.outputs.tag }}"
+          gh release create "$TAG" artifacts/*.apk \
+            --title "$TAG" \
+            --generate-notes || \
+          gh release upload "$TAG" artifacts/*.apk --clobber

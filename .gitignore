@@ -1,0 +1,10 @@
+# 成品 apk 走 GitHub Release 附件发布，不入库
+bin/
+
+# 厂商静态二进制由 scripts/prepare-vendor.sh 在构建时从上游拉取，不入库
+navidrome/files/assets/*/navidrome
+
+# OpenWrt SDK 编译临时产物
+*.o
+*.a
+.dep/

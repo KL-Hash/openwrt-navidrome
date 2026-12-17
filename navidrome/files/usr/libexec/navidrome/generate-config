@@ -1,0 +1,37 @@
+#!/bin/sh
+# Generate navidrome.toml from UCI. Called by procd init script.
+CFG=${1:-/etc/navidrome/navidrome.toml}
+UCI_CFG=navidrome
+
+get() { uci -q get "$UCI_CFG.main.$1" 2>/dev/null; }
+
+music=$(get musicfolder || echo /srv/navidrome/music)
+data=$(get datafolder || echo /etc/navidrome/data)
+cache=$(get cachefolder || echo /var/cache/navidrome)
+port=$(get port || echo 4533)
+address=$(get address || echo 0.0.0.0)
+baseurl=$(get baseurl)
+loglevel=$(get loglevel || echo info)
+ffmpeg=$(get ffmpegpath)
+scan_on_startup=$(get scan_on_startup)
+[ "$scan_on_startup" = "0" ] && scan_on_startup=false || scan_on_startup=true
+user=$(get user || echo root)
+group=$(get group || echo root)
+
+mkdir -p "$music" "$data" "$cache" 2>/dev/null || true
+chown "$user:$group" "$music" "$data" "$cache" 2>/dev/null || true
+
+# Strip characters that would break a TOML basic string literal.
+toml_str() { printf '%s' "$1" | sed "s/[\"'\\\\]//g"; }
+
+{
+	echo "MusicFolder = '$(toml_str "$music")'"
+	echo "DataFolder = '$(toml_str "$data")'"
+	echo "CacheFolder = '$(toml_str "$cache")'"
+	echo "Port = $port"
+	echo "Address = '$(toml_str "$address")'"
+	[ -n "$baseurl" ] && echo "BaseURL = '$(toml_str "$baseurl")'"
+	echo "LogLevel = '$(toml_str "$loglevel")'"
+	[ -n "$ffmpeg" ] && echo "FFmpegPath = '$(toml_str "$ffmpeg")'"
+	echo "Scanner.ScanOnStartup = $scan_on_startup"
+} > "$CFG"

@@ -1,0 +1,164 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: navidrome 0.65.0\n"
+"POT-Creation-Date: \n"
+"PO-Revision-Date: 2026-12-17 00:00+0800\n"
+"Last-Translator: Local repackage\n"
+"Language-Team: Chinese (Simplified Han script)\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: luasrc/controller/navidrome.lua
+msgid "Navidrome"
+msgstr "Navidrome 音乐服务器"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Navidrome Music Server"
+msgstr "Navidrome 音乐服务器"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Service status, startup and storage paths. The music library, users, playlists and playback are managed in the Navidrome native WebUI after the service starts."
+msgstr "服务状态、开机启动与存储路径。音乐库、用户、播放列表和播放请在服务启动后的 Navidrome 原生 WebUI 中管理。"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Service status"
+msgstr "服务状态"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Startup and basic settings"
+msgstr "启动与基础设置"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Start service on boot"
+msgstr "开机时启用服务"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Music library folder"
+msgstr "音乐库目录"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Directory where your music files are stored. Point this to a mounted disk or persistent storage; it can be read-only."
+msgstr "存放音乐文件的目录。请指向挂载磁盘或持久化存储；该目录可以为只读。"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Application data folder (database)"
+msgstr "应用数据目录（数据库）"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Stores the SQLite database and application state. Keep this on persistent storage, not tmpfs."
+msgstr "存放 SQLite 数据库和应用状态。请放在持久化存储上，不要使用 tmpfs。"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Cache folder"
+msgstr "缓存目录"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Transcoding and artwork cache. Safe to clear; a tmpfs path is fine."
+msgstr "转码与封面缓存。可安全清理，使用 tmpfs 路径即可。"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "WebUI port"
+msgstr "WebUI 端口"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Bind address"
+msgstr "监听地址"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Base URL"
+msgstr "基础路径"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Base URL when behind a reverse proxy, e.g. /music. Leave empty for root."
+msgstr "反向代理时的基础路径，例如 /music。留空表示根路径。"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Log level"
+msgstr "日志级别"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "FFmpeg executable path"
+msgstr "FFmpeg 可执行文件路径"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Leave empty to look up ffmpeg in PATH. Transcoding requires the ffmpeg package; direct streaming does not."
+msgstr "留空则在 PATH 中查找 ffmpeg。转码需要安装 ffmpeg 包；直接播放原始格式则不需要。"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Scan library on startup"
+msgstr "启动时扫描音乐库"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Run as user"
+msgstr "运行用户"
+
+#: luasrc/model/cbi/navidrome/main.lua
+msgid "Run as group"
+msgstr "运行用户组"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "Start, stop and restart are managed by the procd init script. Users, playlists and playback are operated in the Navidrome WebUI."
+msgstr "启动、停止和重启由 procd 初始化脚本管理。用户、播放列表和播放请在 Navidrome WebUI 中操作。"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "Loading service status…"
+msgstr "正在加载服务状态…"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "years"
+msgstr "年"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "months"
+msgstr "月"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "days"
+msgstr "天"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "hours"
+msgstr "小时"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "minutes"
+msgstr "分钟"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "seconds"
+msgstr "秒"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "Manage"
+msgstr "管理"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "Start"
+msgstr "启动"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "Stop"
+msgstr "停止"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "Restart"
+msgstr "重启"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "up for"
+msgstr "已运行"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "Service is running"
+msgstr "服务运行中"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "Service stopped or unavailable"
+msgstr "服务已停止或不可用"
+
+#: luasrc/view/cbi/navidrome_status.htm
+msgid "Status request failed"
+msgstr "状态请求失败"

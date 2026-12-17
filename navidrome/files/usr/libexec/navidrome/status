@@ -1,0 +1,26 @@
+#!/bin/sh
+PID=""
+for candidate in $(pgrep -f '/usr/bin/navidrome'); do
+	CGROUP=$(cat /proc/$candidate/cgroup 2>/dev/null)
+	case "$CGROUP" in
+		*/docker/*|*/kubepods/*|*/libpod/*|*/containerd/*) continue ;;
+	esac
+	PID=$candidate
+	break
+done
+if [ -n "$PID" ]; then
+	TICKS=$(cut -d' ' -f22 /proc/$PID/stat 2>/dev/null)
+	case "$TICKS" in ''|*[!0-9]*) TICKS=0;; esac
+	HZ=100
+	if command -v getconf >/dev/null 2>&1; then
+		HZ=$(getconf CLK_TCK 2>/dev/null)
+		case "$HZ" in ''|*[!0-9]*) HZ=100;; esac
+	fi
+	SYS=$(cut -d. -f1 /proc/uptime 2>/dev/null)
+	case "$SYS" in ''|*[!0-9]*) SYS=0;; esac
+	UPTIME=$(( SYS - TICKS / HZ ))
+	if [ "$UPTIME" -lt 0 ]; then UPTIME=0; fi
+	echo "{\"running\":true,\"pid\":${PID:-0},\"uptime\":${UPTIME:-0}}"
+else
+	echo '{"running":false,"pid":0,"uptime":0}'
+fi
