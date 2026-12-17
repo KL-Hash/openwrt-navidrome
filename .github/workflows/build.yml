@@ -13,7 +13,7 @@ on:
       arches:
         description: 'Build arches (comma separated)'
         required: false
-        default: 'x86_64,aarch64_generic'
+        default: 'x86_64,aarch64_generic,arm_cortex-a15_neon-vfpv4,riscv64_generic'
 
 permissions:
   contents: write
@@ -36,6 +36,12 @@ jobs:
           - arch: aarch64_generic
             target: armsr/armv8
             sdk_tarball: openwrt-sdk-25.12.6-armsr-armv8_gcc-14.3.0_musl.Linux-x86_64.tar.zst
+          - arch: arm_cortex-a15_neon-vfpv4
+            target: armsr/armv7
+            sdk_tarball: openwrt-sdk-25.12.6-armsr-armv7_gcc-14.3.0_musl_eabi.Linux-x86_64.tar.zst
+          - arch: riscv64_generic
+            target: starfive/generic
+            sdk_tarball: openwrt-sdk-25.12.6-starfive-generic_gcc-14.3.0_musl.Linux-x86_64.tar.zst
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -121,7 +127,13 @@ jobs:
       - name: Flatten artifacts
         run: |
           mkdir -p artifacts
-          find dist -type f -name '*.apk' -exec cp {} artifacts/ \;
+          # download-artifact 落盘为 dist/apk-<arch>/*.apk；按 Release 规范在 .apk 前加架构后缀，
+          # 核心包跨架构同名，必须靠后缀区分；面板/翻译虽为 noarch，也按架构各保留一份。
+          find dist -type f -name '*.apk' | while read -r f; do
+            arch="$(basename "$(dirname "$f")" | sed 's/^apk-//')"
+            base="$(basename "$f")"
+            cp "$f" "artifacts/${base%.apk}.${arch}.apk"
+          done
           ls -lh artifacts/
 
       - name: Create or update GitHub Release

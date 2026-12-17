@@ -1,10 +1,11 @@
-# Navidrome — OpenWrt/iStoreOS SDK 标准包（x86_64 / aarch64_generic）
+# Navidrome — OpenWrt/iStoreOS SDK 标准包（x86_64 / aarch64_generic / armv7 / riscv64_generic）
 
 把 Navidrome（自托管音乐服务器，Subsonic/Airsonic 兼容）官方 Linux 二进制封装成可在 OpenWrt SDK
 里复现编译的三个 apk 包：核心服务包 + LuCI 面板包 + 中文翻译包。已在 OpenWrt 25.12.6 SDK（musl,
-apk-tools v3）分别为 **x86_64**（x86/64）与 **aarch64_generic**（armsr/armv8, ARMv8）编译通过；
-x86_64 已在 iStoreOS 25.12.6 真机装机实测跑通，arm64 已在 SDK 内完成架构/资产/依赖静态校验，
-待真实 ARMv8 路由器上机。
+apk-tools v3）分别为 **x86_64**（x86/64）、**aarch64_generic**（armsr/armv8, ARMv8）、
+**arm_cortex-a15_neon-vfpv4**（armsr/armv7, ARMv7）与 **riscv64_generic**（starfive/generic, RISC-V）
+编译通过；x86_64 已在 iStoreOS 25.12.6 真机装机实测跑通，其余三架构已在 SDK 内完成架构/资产/依赖静态校验，
+待真实对应设备上机。
 
 > 官方 Release 只提供 Linux tar.gz / .deb / .rpm 与 Docker 镜像，**没有 OpenWrt .apk/.ipk**；Alpine edge
 > 源里的 `navidrome` 是 Alpine 自己的 apk，与 OpenWrt apk 不兼容，不能直接安装。
@@ -13,7 +14,7 @@ x86_64 已在 iStoreOS 25.12.6 真机装机实测跑通，arm64 已在 SDK 内�
 
 | 包 | 内容 | 架构 | 依赖 |
 | --- | --- | --- | --- |
-| `navidrome` | 官方静态二进制（按架构取对应资产）、procd 服务、UCI 配置、TOML 配置生成脚本、状态探测脚本 | `x86_64` / `aarch64_generic` | libc |
+| `navidrome` | 官方静态二进制（按架构取对应资产）、procd 服务、UCI 配置、TOML 配置生成脚本、状态探测脚本 | `x86_64` / `aarch64_generic` / `arm_cortex-a15_neon-vfpv4` / `riscv64_generic` | libc |
 | `luci-app-navidrome` | LuCI 面板（Legacy Lua CBI：控制器 + 表单 + 状态页），源码文案为英文 msgid | all（noarch） | `navidrome`、`luci-lua-runtime` |
 | `luci-i18n-navidrome-zh-cn` | 简体中文翻译目录（`navidrome.zh-cn.lmo`） | all（noarch） | `luci-app-navidrome` |
 
@@ -25,8 +26,10 @@ openwrt-navidrome/
 │   ├── Makefile                          # 按 ARCH 条件选 assets/<arch>；静态二进制直装 /usr/bin/navidrome
 │   └── files/
 │       ├── assets/
-│       │   ├── x86_64/navidrome          # 官方 amd64 静态二进制（构建时由 scripts/prepare-vendor.sh 拉取，不入库）
-│       │   └── aarch64_generic/navidrome # 官方 arm64 静态二进制（同上，不入库）
+│       │   ├── x86_64/navidrome                    # 官方 amd64 静态二进制（构建时由 scripts/prepare-vendor.sh 拉取，不入库）
+│       │   ├── aarch64_generic/navidrome           # 官方 arm64 静态二进制（同上，不入库）
+│       │   ├── arm_cortex-a15_neon-vfpv4/navidrome  # 官方 armv7 静态二进制（同上，不入库）
+│       │   └── riscv64_generic/navidrome           # 官方 riscv64 静态二进制（同上，不入库）
 │       ├── etc/config/navidrome          # UCI 默认配置
 │       ├── etc/init.d/navidrome          # procd 启动脚本（不触碰防火墙）
 │       ├── etc/uci-defaults/40_navidrome # 初始化 UCI section
@@ -41,7 +44,7 @@ openwrt-navidrome/
 │   │   └── view/cbi/navidrome_status.htm # 状态页（10 秒轮询，WebUI 跳转链接）
 │   └── po/zh_Hans/navidrome.po          # 简体中文翻译（38 条）
 ├── scripts/prepare-vendor.sh              # 按架构从 Navidrome 官方 Release 拉取静态二进制
-├── .github/workflows/build.yml            # 云端矩阵编译（x86_64 / aarch64_generic）并发布 Release
+├── .github/workflows/build.yml            # 云端矩阵编译（x86_64 / aarch64_generic / armv7 / riscv64）并发布 Release
 └── README.md
 ```
 
@@ -79,15 +82,19 @@ UCI 配置文件 `/etc/config/navidrome`，section `navidrome 'main'`；服务�
 
 - x86_64：target `x86/64`，SDK 包 `openwrt-sdk-25.12.6-x86-64_gcc-14.3.0_musl.Linux-x86_64.tar.zst`
 - aarch64_generic：target `armsr/armv8`，SDK 包 `openwrt-sdk-25.12.6-armsr-armv8_gcc-14.3.0_musl.Linux-x86_64.tar.zst`
+- arm_cortex-a15_neon-vfpv4：target `armsr/armv7`，SDK 包 `openwrt-sdk-25.12.6-armsr-armv7_gcc-14.3.0_musl_eabi.Linux-x86_64.tar.zst`
+- riscv64_generic：target `starfive/generic`，SDK 包 `openwrt-sdk-25.12.6-starfive-generic_gcc-14.3.0_musl.Linux-x86_64.tar.zst`
 
-核心包 Makefile 按 `ARCH` 条件选型：`ARCH=aarch64` 取 `assets/aarch64_generic/`，否则取 `assets/x86_64/`；
-`DEPENDS:=@(TARGET_x86_64||TARGET_armsr)`，x86 SDK 命中 `TARGET_x86_64`，arm SDK 命中 `TARGET_armsr`。
+核心包 Makefile 按 `ARCH` 条件选型：`ARCH=aarch64` 取 `assets/aarch64_generic/`，`ARCH=arm` 取
+`assets/arm_cortex-a15_neon-vfpv4/`，`ARCH=riscv64` 取 `assets/riscv64_generic/`，其余取
+`assets/x86_64/`；`DEPENDS:=@(TARGET_x86_64||TARGET_armsr||TARGET_starfive||TARGET_sifiveu||TARGET_d1)`，
+x86 SDK 命中 `TARGET_x86_64`，arm SDK 命中 `TARGET_armsr`，RISC-V SDK 命中 `TARGET_starfive`。
 
 ```bash
 # 1. 准备厂商二进制（按架构从官方 Release 拉取到 assets/）
-bash scripts/prepare-vendor.sh x86_64          # 或 aarch64_generic
+bash scripts/prepare-vendor.sh x86_64          # 或 aarch64_generic / arm_cortex-a15_neon-vfpv4 / riscv64_generic
 
-# 2. 解压 SDK，把两个包目录拷进 SDK 的 package/（两套 SDK 源码树相同，assets 内按架构自选）
+# 2. 解压 SDK，把两个包目录拷进 SDK 的 package/（各 SDK 源码树相同，assets 内按架构自选）
 cp -r navidrome luci-app-navidrome <SDK>/package/
 cd <SDK>
 
@@ -100,17 +107,19 @@ make package/navidrome/compile -j"$(nproc)" V=s
 make package/luci-app-navidrome/compile -j"$(nproc)" V=s
 
 # 5. 产物位置
-ls bin/packages/x86_64/base/*navidrome*          # x86 SDK
-ls bin/packages/aarch64_generic/base/*navidrome* # arm SDK
+ls bin/packages/x86_64/base/*navidrome*            # x86 SDK
+ls bin/packages/aarch64_generic/base/*navidrome*    # arm64 SDK
+ls bin/packages/arm_cortex-a15_neon-vfpv4/base/*navidrome* # armv7 SDK
+ls bin/packages/riscv64_generic/base/*navidrome*    # RISC-V SDK
 ```
 
-面板/翻译包为 noarch，两架构可直接共用。云端复编见 `.github/workflows/build.yml`：推送 `v*` 标签或手动
+面板/翻译包为 noarch，四架构可直接共用。云端复编见 `.github/workflows/build.yml`：推送 `v*` 标签或手动
 触发 workflow_dispatch，矩阵自动拉取对应 SDK、准备厂商二进制、编译并把三件套 apk 上传到 Release。
 
 ## 安装到路由器（apk 系统，25.12/iStoreOS）
 
 按依赖顺序：核心 → 面板 → 翻译包。自打包未签名，命令行需加 `--allow-untrusted`；
-请按路由器架构选择 Releases 附件中 `x86_64/` 或 `aarch64_generic/` 下的核心包，面板/翻译包两架构通用。
+请按路由器架构选择 Releases 附件中对应架构目录下的核心包，面板/翻译包四架构通用。
 
 ```sh
 apk add --allow-untrusted navidrome-0.65.0-r1.apk
@@ -159,12 +168,33 @@ apk del luci-i18n-navidrome-zh-cn luci-app-navidrome navidrome
 - **待真机**：当前两台测试机均为 x86_64，arm64 包尚未在真实 ARMv8 路由器上装机运行；静态 Go 二进制在
   musl arm64 上的实际行为需上机确认。
 
+### arm_cortex-a15_neon-vfpv4（armv7 SDK 静态校验）
+
+- armsr/armv7 SDK（musl eabi）编译核心/面板/翻译三件套 rc=0；核心包 `arch=arm_cortex-a15_neon-vfpv4`、
+  depends `libc`，内嵌上游官方 armv7 静态二进制。
+- 二进制：ELF32 ARM EABI5 EXEC、静态链接（无 NEEDED、无动态解释器），MD5
+  `309973c151436d3419aaf056ede720c3`，与上游 `navidrome_0.65.0_linux_armv7.tar.gz` 内二进制逐字节一致。
+- 面板/翻译包 `arch=noarch`；核心包文件布局与 x86 一致：UCI 配置、init 脚本、uci-defaults、二进制、
+  generate-config、status 齐备。
+- **待真机**：armv7 包尚未在真实 ARMv7 路由器上装机运行。
+
+### riscv64_generic（RISC-V SDK 静态校验）
+
+- starfive/generic SDK（musl）编译核心/面板/翻译三件套 rc=0；核心包 `arch=riscv64_generic`、
+  depends `libc`，内嵌上游官方 riscv64 静态二进制。
+- 二进制：ELF64 RISC-V RVC、double-float ABI EXEC、静态链接（无 NEEDED、无动态解释器），MD5
+  `0cbdb28cb29423e6bf0a74f99eb6ef66`，与上游 `navidrome_0.65.0_linux_riscv64.tar.gz` 内二进制逐字节一致。
+- 面板/翻译包 `arch=noarch`；核心包文件布局与 x86 一致。
+- **待真机**：riscv64 包尚未在真实 RISC-V 设备上装机运行。
+- 备注：上游未提供 MIPS（mipsle/mips64le）二进制，MIPS 架构暂不可适配。
+
 ## 限制与注意事项
 
-- **已适配架构**：`x86_64`（x86/64，真机验证通过）与 `aarch64_generic`（armsr/armv8，SDK 静态校验通过，
-  真机待上机）。其他架构（armhf/arm7、mips、riscv64 等）需另取对应官方二进制放入 `files/assets/` 并在
-  Makefile 条件分支登记；arm64 真机验证补全前，不建议在生产 ARMv8 设备上直接使用。
-- 官方两架构二进制均为静态链接（无 NEEDED、无动态解释器），x86 实测可在 musl OpenWrt 25.12.6 上直接运行，
+- **已适配架构**：`x86_64`（x86/64，真机验证通过）、`aarch64_generic`（armsr/armv8，SDK 静态校验通过）、
+  `arm_cortex-a15_neon-vfpv4`（armsr/armv7，SDK 静态校验通过）、`riscv64_generic`（starfive/generic，
+  SDK 静态校验通过）。除 x86_64 外均待真实对应设备上机；真机验证补全前，不建议在生产设备上直接使用。
+  MIPS（mipsle/mips64le）上游无官方二进制，暂不可适配。
+- 官方四架构二进制均为静态链接（无 NEEDED、无动态解释器），x86 实测可在 musl OpenWrt 25.12.6 上直接运行，
   无需捆绑私有 glibc 运行库（区别于 Resilio 包的 glibc 隔离方案）。
 - 面板为 Legacy Lua CBI 实现，依赖 `luci-lua-runtime`；纯 JS/ucode 的 LuCI 环境若无 Lua 运行时，面板无法加载。
 - 翻译只覆盖本面板自身文案；LuCI 框架自带界面文案由 `luci-i18n-base-zh-cn` 等官方翻译包提供。
