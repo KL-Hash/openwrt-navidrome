@@ -58,8 +58,8 @@ jobs:
           cd sdk
           curl -fsSLO "https://downloads.openwrt.org/releases/${OPENWRT_VERSION}/targets/${{ matrix.target }}/${{ matrix.sdk_tarball }}"
           tar --use-compress-program=zstd -xf "${{ matrix.sdk_tarball }}"
-          SDK_DIR="$(find . -maxdepth 1 -type d -name 'openwrt-sdk-*' | head -1)"
-          echo "SDK_DIR=$SDK_DIR" >> "$GITHUB_ENV"
+          SDK_REL="$(find . -maxdepth 1 -type d -name 'openwrt-sdk-*' -printf '%f\n' | head -1)"
+          echo "SDK_DIR=$PWD/$SDK_REL" >> "$GITHUB_ENV"
 
       - name: Prepare feeds
         working-directory: ${{ env.SDK_DIR }}
