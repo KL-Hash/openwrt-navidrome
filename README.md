@@ -92,7 +92,8 @@ cp -r navidrome luci-app-navidrome <SDK>/package/
 cd <SDK>
 
 # 3. 首次使用先拉取 feeds（面板包依赖 luci-base/host 提供的 po2lmo 等主机工具）
-./scripts/feeds update -a && ./scripts/feeds install -a
+./scripts/feeds update -a
+./scripts/feeds install luci-base luci-lua-runtime
 
 # 4. 编译（先核心；面板包编译时同时产出面板 apk 和中文翻译 apk）
 make package/navidrome/compile -j"$(nproc)" V=s
